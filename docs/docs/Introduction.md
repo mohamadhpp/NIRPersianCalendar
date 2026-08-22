@@ -29,7 +29,7 @@ Automatically displays relevant events and observances:
 ### Two Component Options
 
 **PersianCalendar** - Full calendar view with:
-- Month and year navigation
+- Direct 12-month and paged year selection
 - Today indicator
 - Selected date highlighting
 - Event display panel
@@ -43,6 +43,8 @@ Automatically displays relevant events and observances:
 - Automatic positioning (top/bottom)
 - Clear date button
 - v-model support
+- Popup-free hour, minute, and second wheel selection
+- Keyboard navigation and screen-reader labels
 
 ### Advanced Theming
 
@@ -123,6 +125,27 @@ const endDate = [1403, 12, 29]
 </template>
 ```
 
+### Date and Time Picker
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { PersianDatePicker } from 'vue-persian-calendar-datepicker'
+import type { PersianDateTime } from 'vue-persian-calendar-datepicker'
+
+const appointment = ref<PersianDateTime | null>(null)
+</script>
+
+<template>
+  <PersianDatePicker
+    v-model="appointment"
+    enable-time
+    enable-seconds
+    format="YYYY/MM/DD HH:mm:ss"
+  />
+</template>
+```
+
 ### Theme Control
 
 ```vue
@@ -179,6 +202,8 @@ const darkColors = {
 |------|------|---------|-------------|
 | `from` | `number[]` | — | Start date `[year, month, day]` |
 | `to` | `number[]` | — | End date `[year, month, day]` |
+| `minYear` | `number` | today − 100 | First year in the year selector |
+| `maxYear` | `number` | today + 100 | Last year in the year selector |
 | `showInfo` | `boolean` | `true` | Show date information section |
 | `showEvents` | `boolean` | `true` | Show events section |
 | `showOccasions` | `boolean` | `true` | Show event markers on dates |
@@ -192,8 +217,8 @@ const darkColors = {
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `modelValue` | `number[] \| string \| null` | `null` | Selected date (v-model) |
-| `format` | `string` | `'YYYY/MM/DD'` | Date format |
+| `modelValue` | `PersianDateValue \| string \| null` | `null` | Selected date or date-time (v-model) |
+| `format` | `string` | automatic | Date/time token format or `text` |
 | `placeholder` | `string` | — | Input placeholder text |
 | `disabled` | `boolean` | `false` | Disable the picker |
 | `readonly` | `boolean` | `true` | Read-only input field |
@@ -201,6 +226,12 @@ const darkColors = {
 | `position` | `'top' \| 'bottom' \| 'auto'` | `'auto'` | Popup position |
 | `from` | `number[]` | — | Start date |
 | `to` | `number[]` | — | End date |
+| `minYear` | `number` | today − 100 | First selectable year |
+| `maxYear` | `number` | today + 100 | Last selectable year |
+| `enableTime` | `boolean` | `false` | Enable 24-hour time selection and confirmation |
+| `enableSeconds` | `boolean` | `false` | Add seconds to the time value |
+| `defaultTime` | `[number, number, number?]` | `[0, 0, 0]` | Initial time for date-only values |
+| `confirmText` | `string` | `'تأیید'` | Time confirmation label |
 | `showTodayButton` | `boolean` | `true` | Show today button |
 | `showCloseButton` | `boolean` | `true` | Show close button |
 | `showOccasions` | `boolean` | `true` | Show event tooltips |
@@ -216,8 +247,8 @@ const darkColors = {
 ### PersianDatePicker Events
 
 ```typescript
-@update:modelValue="(date: number[] | null) => {}"
-@change="(date: number[] | null) => {}"
+@update:modelValue="(value: PersianDateValue | null) => {}"
+@change="(value: PersianDateValue | null) => {}"
 @open="() => {}"
 @close="() => {}"
 ```
@@ -252,6 +283,9 @@ setDateFromGregorian(gregorianDate: number[] | string): void
 // Get selected date
 getSelectedDate(): number[] | null
 
+// Commit the current draft (useful with enableTime)
+confirmSelection(): void
+
 // Select today
 selectToday(): void
 
@@ -273,6 +307,14 @@ Supported date formats for PersianDatePicker:
 | `YYYY-MM-DD` | 1403-01-15 |
 | `DD/MM/YYYY` | 15/01/1403 |
 | `text` | 15 فروردین 1403 |
+| `YYYY/MM/DD HH:mm` | 1403/01/15 09:30 |
+| `YYYY/MM/DD HH:mm:ss` | 1403/01/15 09:30:45 |
+
+Date-only values are `[year, month, day]`. Time values extend the same tuple to
+`[year, month, day, hour, minute, second?]`, so existing consumers remain compatible.
+
+The time columns do not use native selects. Hover a column and rotate the mouse wheel to move one unit at a time
+through its values. Up/Down arrow keys provide the equivalent accessible keyboard interaction.
 
 ## Examples
 

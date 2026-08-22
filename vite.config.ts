@@ -6,10 +6,16 @@ import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js';
 
 export default defineConfig(
 {
+    test:
+    {
+        environment: 'jsdom',
+        globals: true,
+        include: ['src/**/*.spec.ts']
+    },
     plugins:
     [
         vue(),
-        cssInjectedByJsPlugin(),
+        cssInjectedByJsPlugin({ relativeCSSInjection: true }),
         dts(
         {
             insertTypesEntry: true,
@@ -19,6 +25,7 @@ export default defineConfig(
     ],
     build:
     {
+        cssCodeSplit: true,
         lib:
         {
             entry:
@@ -28,7 +35,7 @@ export default defineConfig(
                 composables: resolve(__dirname, 'src/composables/index.ts'),
             },
             formats: ['es', 'cjs'],
-            fileName: (format, entryName) => `${entryName}.${format === 'es' ? 'mjs' : 'js'}`
+            fileName: (format, entryName) => `${entryName}.${format === 'es' ? 'mjs' : 'cjs'}`
         },
         rollupOptions:
         {

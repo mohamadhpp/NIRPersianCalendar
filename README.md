@@ -19,6 +19,9 @@ Visualize date selection directly on the calendar using mouse interaction or pro
 - **Triple Calendar System** - Display Persian (Jalali), Hijri (Islamic), and Gregorian dates with automatic conversions
 - **Comprehensive Events** - 300+ Persian holidays, Islamic events, and international observances with visual indicators
 - **Two Component Options** - Full calendar view or compact datepicker with popup
+- **Fast Month & Year Selection** - Jump directly to any month or a paged year range
+- **Date & Time Wheel Picker** - Popup-free, one-unit mouse-wheel time controls
+- **Accessible by Default** - Semantic buttons, keyboard navigation, ARIA labels, focus states, and reduced-motion support
 - **Advanced Theming** - Light, dark, or auto-detection with per-color customization
 - **Date Range Control** - Restrict selectable dates with `from` and `to` props
 - **Accurate Conversions** - Precise Hijri conversion using lookup tables (1427-1464 AH)
@@ -26,6 +29,7 @@ Visualize date selection directly on the calendar using mouse interaction or pro
 - **Extensive Customization** - 30+ slot-based customization points
 - **Responsive Design** - Mobile-friendly with automatic popup positioning
 - **High Performance** - Optimized rendering with computed properties
+- **Backward Compatible Date Model** - Existing `[year, month, day]` values continue to work
 
 # Demo
 
@@ -99,6 +103,62 @@ const handleDateChange = (date) => {
   />
 </template>
 ```
+
+## Date & Time Picker
+
+Time selection is opt-in. Date-only usage still emits `[year, month, day]`; enabling time emits
+`[year, month, day, hour, minute]`, or a sixth `second` value when seconds are enabled.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { PersianDatePicker } from 'vue-persian-calendar-datepicker'
+import type { PersianDateTime } from 'vue-persian-calendar-datepicker'
+
+const appointment = ref<PersianDateTime | null>(null)
+</script>
+
+<template>
+  <PersianDatePicker
+    v-model="appointment"
+    enable-time
+    enable-seconds
+    format="YYYY/MM/DD HH:mm:ss"
+  />
+</template>
+```
+
+When time is enabled, choosing a day updates a draft. Move the pointer over the hour, minute, or
+second column and use the mouse wheel to change it one unit at a time, then press **تأیید**. The time control never
+opens a native select/dropdown. Arrow Up/Down remain available for keyboard accessibility, and
+closing the popup does not overwrite the current model.
+
+## Fast Month and Year Navigation
+
+The month and year labels in both components are buttons. Clicking the month opens all 12 Persian
+months; clicking the year opens a paged year grid. Navigation automatically respects `from`, `to`,
+`min-year`, and `max-year`.
+
+```vue
+<PersianDatePicker
+  v-model="date"
+  :from="[1400, 1, 1]"
+  :to="[1410, 12, 29]"
+  :min-year="1390"
+  :max-year="1420"
+/>
+```
+
+## Public Value Types
+
+```ts
+type PersianDate = [year: number, month: number, day: number]
+type PersianDateTime = [year: number, month: number, day: number, hour: number, minute: number, second?: number]
+type PersianDateValue = PersianDate | PersianDateTime
+```
+
+The picker accepts Latin, Persian, and Arabic digits in string values. Emitted `v-model` values are
+always typed numeric arrays.
 
 # Browser Support
 

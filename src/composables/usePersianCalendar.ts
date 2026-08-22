@@ -1,5 +1,6 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import type { Ref } from 'vue'
+import type { CalendarEvents } from '../types'
 
 export interface PersianDate
 {
@@ -19,13 +20,7 @@ export interface DateWithEvents
     unofficialWorldEvents: string[]
 }
 
-export interface CalendarEvents
-{
-    persianEvents: string[]
-    hijriEvents: string[]
-    officialWorldEvents: string[]
-    unofficialWorldEvents: string[]
-}
+export type { CalendarEvents } from '../types'
 
 interface HijriMonthsDays
 {
@@ -36,7 +31,17 @@ interface HijriMonthsDays
     days: Record<number, number[]>;
 }
 
-export const usePersianCalendar = (options: any = {}) =>
+export interface UsePersianCalendarOptions
+{
+    persianEvent?: boolean
+    hijriEvent?: boolean
+    officialWorldEvent?: boolean
+    unofficialWorldEvent?: boolean
+    updateToday?: boolean
+    updateTodayTimeout?: number
+}
+
+export const usePersianCalendar = (options: UsePersianCalendarOptions = {}) =>
 {
 
     const today: Ref<number[]> = ref([1403, 1, 1]);

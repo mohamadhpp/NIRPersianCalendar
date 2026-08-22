@@ -26,6 +26,7 @@ const tabs = [
 // Dates for DatePicker
 const dates = ref({
     basic: null as number[] | null,
+    dateTime: null as number[] | null,
     format1: null as number[] | null,
     format2: null as number[] | null,
     format3: null as number[] | null,
@@ -398,6 +399,21 @@ const handleFooterAction = () =>
                         </strong>
 
                         {{ formatDate(dates.basic) }}
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <h3>۲. انتخاب تاریخ و زمان</h3>
+                    <PersianDatePicker
+                        v-model="dates.dateTime"
+                        enable-time
+                        enable-seconds
+                        format="YYYY/MM/DD HH:mm:ss"
+                        placeholder="تاریخ و زمان را انتخاب کنید"
+                    />
+                    <div v-if="dates.dateTime" class="result">
+                        <strong>مقدار تاریخ و زمان:</strong>
+                        {{ dates.dateTime.join(' / ') }}
                     </div>
                 </div>
 

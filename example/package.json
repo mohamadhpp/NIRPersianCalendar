@@ -13,10 +13,7 @@
     "dependencies": {
         "nuxt": "^3.8.0",
         "vue": "^3.3.8",
-        "vue-persian-calendar-datepicker": "^1.2.3",
+        "vue-persian-calendar-datepicker": "file:..",
         "vue-router": "^4.2.5"
-    },
-    "devDependencies": {
-        "@nuxt/devtools": "^1.0.0"
     }
 }

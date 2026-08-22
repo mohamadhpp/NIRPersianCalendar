@@ -17,4 +17,13 @@ export default
 export { PersianCalendar, PersianDatePicker, usePersianCalendar };
 
 // Re-export types
-export type { PersianDate, DateWithEvents, CalendarEvents } from "./composables/usePersianCalendar";
+export type { DateWithEvents, UsePersianCalendarOptions } from "./composables/usePersianCalendar";
+export type {
+    PersianDate,
+    PersianDateTime,
+    PersianDateValue,
+    CalendarEvents,
+    DateSelection,
+    CalendarColorScheme,
+    DatePickerColorScheme
+} from "./types";

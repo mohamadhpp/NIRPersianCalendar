@@ -23,11 +23,12 @@
 
 .persian-calendar
 {
+    box-sizing: border-box;
     width: 100%;
     max-width: 700px;
     margin: 0 auto;
     padding: 1rem;
-    border-radius: 8px;
+    border-radius: 12px;
     direction: rtl;
     font-family: Tahoma, sans-serif;
     background-color: var(--bg-color);
@@ -36,8 +37,8 @@
 
 .calendar-header
 {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
     align-items: center;
     margin-bottom: 1rem;
     gap: 1rem;
@@ -52,6 +53,7 @@
     cursor: pointer;
     transition: background-color 0.2s;
     color: var(--text-color);
+    font: inherit;
 }
 
 .nav-btn:hover
@@ -92,6 +94,7 @@
     background-color: var(--day-bg);
     color: var(--day-text);
     position: relative;
+    font: inherit;
 }
 
 .calendar-day:not(.disabled):not(.selected):hover
@@ -192,3 +195,42 @@
     display: block;
     padding: 0.25rem 0;
 }
+
+.calendar-period { display: flex; align-items: center; justify-content: center; gap: 0.35rem; }
+.calendar-period .month-display,
+.calendar-period .year-display { flex: 1 1 50%; width: 50%; min-width: 0; }
+.period-btn, .selector-option {
+    padding: 0.55rem 0.75rem;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-color);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.period-btn:hover, .period-btn[aria-expanded="true"] { background: var(--nav-btn-color); }
+.icon-btn { display: grid; place-items: center; min-width: 40px; min-height: 40px; padding: 0.4rem; font-size: 1.2rem; }
+.nav-btn:disabled, .selector-option:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
+.calendar-selector-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.55rem;
+    min-height: 310px;
+    align-content: center;
+    margin-bottom: 1rem;
+}
+.selector-option { min-height: 52px; background: var(--day-bg); border: 1px solid var(--border-color); }
+.selector-option:hover:not(:disabled) { background: var(--day-hover); }
+.selector-option.active { background: var(--selected-bg); color: var(--selected-text); }
+.calendar-year-selector .year-pager { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; font-weight: 700; }
+.persian-calendar button:focus-visible { outline: 2px solid var(--text-color); outline-offset: 2px; }
+
+@media (max-width: 520px) {
+    .persian-calendar { padding: 0.65rem; }
+    .calendar-days, .day-names { gap: 0.25rem; }
+    .calendar-day, .day-name { padding: 0.25rem; }
+    .calendar-header { grid-template-columns: 38px 1fr 38px; gap: 0.35rem; }
+    .period-btn { padding: 0.45rem 0.35rem; }
+}
+@media (prefers-reduced-motion: reduce) { .persian-calendar * { transition: none !important; } }

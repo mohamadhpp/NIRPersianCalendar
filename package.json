@@ -1,7 +1,7 @@
 {
     "name": "vue-persian-calendar-datepicker",
-    "version": "1.2.8",
-    "description": "A Vue 3 Persian calendar and datepicker with official Iranian holidays, Jalali, Hijri, and Gregorian date support.",
+    "version": "2.0.0",
+    "description": "An accessible Vue 3 Persian (Jalali) calendar, date picker, and time picker with events and date conversion.",
     "author": "Mohammad Hossein Pour",
     "license": "MIT",
     "homepage": "https://github.com/mohamadhpp/vue-persian-calendar-datepicker#readme",
@@ -22,7 +22,9 @@
         "shamsi",
         "iran",
         "hijri",
-        "date-picker"
+        "date-picker",
+        "time-picker",
+        "datetime-picker"
     ],
     "type": "module",
     "main": "./dist/index.cjs",
@@ -54,7 +56,10 @@
     ],
     "scripts": {
         "build": "vite build",
-        "dev": "vite build --watch"
+        "dev": "vite build --watch",
+        "typecheck": "vue-tsc --noEmit",
+        "test": "vitest run",
+        "test:watch": "vitest"
     },
     "peerDependencies": {
         "vue": "^3.3.0"
@@ -63,11 +68,14 @@
         "@types/node": "^24.9.1",
         "@vitejs/plugin-vue": "^6.0.1",
         "@vue/compiler-sfc": "^3.5.22",
+        "@vue/test-utils": "^2.4.11",
+        "jsdom": "^26.1.0",
         "typescript": "^5.9.3",
         "unbuild": "^3.6.1",
         "vite": "^7.1.12",
         "vite-plugin-css-injected-by-js": "^3.5.2",
         "vite-plugin-dts": "^4.5.4",
+        "vitest": "^3.2.7",
         "vue": "^3.3.0",
         "vue-tsc": "^3.1.1"
     }

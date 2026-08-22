@@ -1,7 +1,9 @@
 <script setup lang="ts">
 
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { usePersianCalendar } from '../composables';
+import type { CalendarColorScheme, DateSelection, PersianDate } from '../types';
+import { clampDay, comparePersianDates, parsePersianValue } from '../utils/dateTime';
 
 interface CalendarDay
 {
@@ -17,7 +19,7 @@ interface CalendarDay
     events?: { persianEvents: string[], hijriEvents: string[] }
 }
 
-interface ColorScheme {
+interface ColorScheme extends CalendarColorScheme {
     background?: string
     text?: string
     navButton?: string
@@ -41,12 +43,14 @@ interface ColorScheme {
 
 interface Props
 {
-    from?: number[]
-    to?: number[]
+    from?: PersianDate | number[]
+    to?: PersianDate | number[]
+    minYear?: number
+    maxYear?: number
     showInfo?: boolean
     showEvents?: boolean
     fontFamily?: string
-    defaultDate?: number[] | string | null
+    defaultDate?: PersianDate | number[] | string | null
     showOccasions?: boolean
     theme?: 'light' | 'dark' | 'auto'
     lightColors?: ColorScheme
@@ -109,7 +113,7 @@ const props = withDefaults(defineProps<Props>(),
 
 const emit = defineEmits<
 {
-    (e: 'select-date', date: any): void
+    (e: 'select-date', date: DateSelection): void
     (e: 'update-today'): void
 }>()
 
@@ -118,26 +122,26 @@ const
     today,
     selectedDay: composableSelectedDay,
     persianMonthName,
-    nextMonth: composableNextMonth,
-    prevMonth: composablePrevMonth,
-    nextYear: composableNextYear,
-    prevYear: composablePrevYear,
     getTodayEvents,
-    getSelectedDayEvents,
     getSelectedDayPersianInfo,
     getSelectedDayHijriInfo,
     getSelectedDayGregorianInfo,
     dayCountInMonth,
     dayIndexOfWeek,
-    jalaliToHijri,
     gregorianToJalali,
     getDayEvents
 } = usePersianCalendar()
 
-const selectedDay = ref([...composableSelectedDay.value])
+const selectedDay = ref<PersianDate>([...composableSelectedDay.value] as PersianDate)
 const currentEvents = ref(getTodayEvents())
+const selectorView = ref<'calendar' | 'month' | 'year'>('calendar')
+const yearPageStart = ref(selectedDay.value[0] - selectedDay.value[0] % 12)
 
 const dayNames = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه']
+
+const effectiveMinYear = computed(() => Math.max(1, props.minYear ?? props.from?.[0] ?? today.value[0] - 100))
+const effectiveMaxYear = computed(() => Math.max(effectiveMinYear.value, props.maxYear ?? props.to?.[0] ?? today.value[0] + 100))
+const selectorYears = computed(() => Array.from({ length: 12 }, (_, index) => yearPageStart.value + index))
 
 const systemTheme = ref<'light' | 'dark'>('light');
 
@@ -194,23 +198,9 @@ const getCSSVariables = computed(() => {
 
 const initializeDate = () =>
 {
-    const value = props.defaultDate;
-
+    const value = parsePersianValue(props.defaultDate)
     if (value)
-    {
-        if (Array.isArray(value))
-        {
-            selectedDay.value = value;
-        }
-        else if (typeof value === 'string')
-        {
-            const parts = value.split(/[\/\-]/).map(Number);
-            if (parts.length === 3)
-            {
-                selectedDay.value = parts;
-            }
-        }
-    }
+        selectedDay.value = clampDay([value[0], value[1], value[2]], dayCountInMonth)
 }
 
 const calendarDays = computed((): CalendarDay[] =>
@@ -256,7 +246,7 @@ const calendarDays = computed((): CalendarDay[] =>
         {
             days.push({
                 day: 0,
-                display: '.',
+                display: '',
                 title: '',
                 isToday: false,
                 isSelected: false,
@@ -335,7 +325,8 @@ const selectDay = (day: CalendarDay) =>
         return
 
     selectedDay.value[2] = day.day
-    currentEvents.value = getSelectedDayEvents()
+    syncComposableDate()
+    currentEvents.value = getDayEvents(selectedDay.value[0], selectedDay.value[1], selectedDay.value[2])
 
     emit('select-date',
     {
@@ -346,48 +337,88 @@ const selectDay = (day: CalendarDay) =>
 
 const handleNextMonth = () =>
 {
-    composableNextMonth()
-    selectedDay.value = [...composableSelectedDay.value]
+    changeMonth(1)
 }
 
 const handlePrevMonth = () =>
 {
-    composablePrevMonth()
-    selectedDay.value = [...composableSelectedDay.value]
+    changeMonth(-1)
 }
 
 const handleNextYear = () =>
 {
-    composableNextYear()
-    selectedDay.value = [...composableSelectedDay.value]
+    setMonthYear(selectedDay.value[0] + 1, selectedDay.value[1])
 }
 
 const handlePrevYear = () =>
 {
-    composablePrevYear()
-    selectedDay.value = [...composableSelectedDay.value]
+    setMonthYear(selectedDay.value[0] - 1, selectedDay.value[1])
+}
+
+const syncComposableDate = () =>
+{
+    composableSelectedDay.value[0] = selectedDay.value[0]
+    composableSelectedDay.value[1] = selectedDay.value[1]
+    composableSelectedDay.value[2] = selectedDay.value[2]
+}
+
+const isMonthDisabled = (year: number, month: number): boolean =>
+{
+    if (year < effectiveMinYear.value || year > effectiveMaxYear.value) return true
+    const first: PersianDate = [year, month, 1]
+    const last: PersianDate = [year, month, dayCountInMonth(year, month)]
+    return !!(props.from && comparePersianDates(last, props.from) < 0)
+        || !!(props.to && comparePersianDates(first, props.to) > 0)
+}
+
+const setMonthYear = (year: number, month: number) =>
+{
+    if (isMonthDisabled(year, month)) return
+    selectedDay.value = clampDay([year, month, selectedDay.value[2]], dayCountInMonth)
+    syncComposableDate()
+    currentEvents.value = getDayEvents(...selectedDay.value as PersianDate)
+    selectorView.value = 'calendar'
+}
+
+const changeMonth = (delta: number) =>
+{
+    const absolute = selectedDay.value[0] * 12 + selectedDay.value[1] - 1 + delta
+    setMonthYear(Math.floor(absolute / 12), ((absolute % 12) + 12) % 12 + 1)
+}
+
+const openMonthSelector = () => { selectorView.value = selectorView.value === 'month' ? 'calendar' : 'month' }
+const openYearSelector = () =>
+{
+    yearPageStart.value = selectedDay.value[0] - selectedDay.value[0] % 12
+    selectorView.value = selectorView.value === 'year' ? 'calendar' : 'year'
+}
+const selectYear = (year: number) =>
+{
+    if (year < effectiveMinYear.value || year > effectiveMaxYear.value) return
+    selectedDay.value = clampDay([year, selectedDay.value[1], selectedDay.value[2]], dayCountInMonth)
+    syncComposableDate()
+    selectorView.value = 'month'
+}
+const changeYearPage = (delta: number) =>
+{
+    yearPageStart.value = Math.min(Math.max(yearPageStart.value + delta * 12, effectiveMinYear.value - 11), effectiveMaxYear.value)
 }
 
 const setDate = (date: number[] | string | null) =>
 {
     if (!date)
     {
-        selectedDay.value = [...today.value];
+        selectedDay.value = [...today.value] as PersianDate;
+        syncComposableDate()
+        currentEvents.value = getTodayEvents()
         return;
     }
 
-    if (Array.isArray(date))
-    {
-        selectedDay.value = date;
-    }
-    else if (typeof date === 'string')
-    {
-        const parts = date.split(/[\/\-]/).map(Number);
-        if (parts.length === 3)
-        {
-            selectedDay.value = parts;
-        }
-    }
+    const parsed = parsePersianValue(date)
+    if (parsed)
+        selectedDay.value = clampDay([parsed[0], parsed[1], parsed[2]], dayCountInMonth)
+    syncComposableDate()
+    currentEvents.value = getDayEvents(...selectedDay.value as PersianDate)
 }
 
 const setDateFromGregorian = (gregorianDate: number[] | string) =>
@@ -416,7 +447,8 @@ const getSelectedDate = (): number[] =>
 
 const goToToday = () =>
 {
-    selectedDay.value = [...today.value];
+    selectedDay.value = [...today.value] as PersianDate;
+    syncComposableDate()
     currentEvents.value = getTodayEvents();
 }
 
@@ -440,9 +472,10 @@ onMounted(() =>
 
     if (!props.defaultDate)
     {
-        selectedDay.value = [...today.value];
+        selectedDay.value = [...today.value] as PersianDate;
     }
-    currentEvents.value = getTodayEvents();
+    syncComposableDate()
+    currentEvents.value = getDayEvents(...selectedDay.value)
 })
 
 </script>
@@ -465,64 +498,44 @@ onMounted(() =>
             :handlePrevMonth="handlePrevMonth"
         >
             <div class="calendar-header">
-                <slot
-                    name="year-selector"
-                    :year="selectedDay[0]"
-                    :handleNextYear="handleNextYear"
-                    :handlePrevYear="handlePrevYear"
-                >
-                    <div class="year-selector">
-                        <button @click="handleNextYear" class="nav-btn">
-                            <slot name="next-year-icon">
-                                سال بعد
-                            </slot>
+                <button class="nav-btn icon-btn" type="button" aria-label="ماه بعد"
+                        :disabled="isMonthDisabled(selectedDay[1] === 12 ? selectedDay[0] + 1 : selectedDay[0], selectedDay[1] === 12 ? 1 : selectedDay[1] + 1)"
+                        @click="handleNextMonth">‹</button>
+                <div class="calendar-period">
+                    <slot name="month-selector" :month="selectedDay[1]" :monthName="persianMonthName(selectedDay[1])" :handleNextMonth="handleNextMonth" :handlePrevMonth="handlePrevMonth">
+                        <button class="period-btn month-display" type="button" :aria-expanded="selectorView === 'month'" @click="openMonthSelector">
+                            <slot name="month-display" :month="selectedDay[1]" :monthName="persianMonthName(selectedDay[1])">{{ persianMonthName(selectedDay[1]) }}</slot>
                         </button>
-
-                        <span class="year-display">
-                            <slot name="year-display" :year="selectedDay[0]">
-                                {{ selectedDay[0] }}
-                            </slot>
-                        </span>
-
-                        <button @click="handlePrevYear" class="nav-btn">
-                            <slot name="prev-year-icon">
-                                سال قبل
-                            </slot>
+                    </slot>
+                    <slot name="year-selector" :year="selectedDay[0]" :handleNextYear="handleNextYear" :handlePrevYear="handlePrevYear">
+                        <button class="period-btn year-display" type="button" :aria-expanded="selectorView === 'year'" @click="openYearSelector">
+                            <slot name="year-display" :year="selectedDay[0]">{{ selectedDay[0] }}</slot>
                         </button>
-                    </div>
-                </slot>
-
-                <slot
-                    name="month-selector"
-                    :month="selectedDay[1]"
-                    :monthName="persianMonthName(selectedDay[1])"
-                    :handleNextMonth="handleNextMonth"
-                    :handlePrevMonth="handlePrevMonth"
-                >
-                    <div class="month-selector">
-                        <button @click="handleNextMonth" class="nav-btn">
-                            <slot name="next-month-icon">
-                                ماه بعد
-                            </slot>
-                        </button>
-
-                        <span class="month-display">
-                            <slot name="month-display" :month="selectedDay[1]" :monthName="persianMonthName(selectedDay[1])">
-                                {{ persianMonthName(selectedDay[1]) }}
-                            </slot>
-                        </span>
-
-                        <button @click="handlePrevMonth" class="nav-btn">
-                            <slot name="prev-month-icon">
-                                ماه قبل
-                            </slot>
-                        </button>
-                    </div>
-                </slot>
+                    </slot>
+                </div>
+                <button class="nav-btn icon-btn" type="button" aria-label="ماه قبل"
+                        :disabled="isMonthDisabled(selectedDay[1] === 1 ? selectedDay[0] - 1 : selectedDay[0], selectedDay[1] === 1 ? 12 : selectedDay[1] - 1)"
+                        @click="handlePrevMonth">›</button>
             </div>
         </slot>
 
-        <slot name="day-names" :dayNames="dayNames">
+        <div v-if="selectorView === 'month'" class="calendar-selector-grid" aria-label="انتخاب ماه">
+            <button v-for="month in 12" :key="month" class="selector-option" :class="{ active: month === selectedDay[1] }"
+                    type="button" :disabled="isMonthDisabled(selectedDay[0], month)" @click="setMonthYear(selectedDay[0], month)">{{ persianMonthName(month) }}</button>
+        </div>
+        <div v-else-if="selectorView === 'year'" class="calendar-year-selector" aria-label="انتخاب سال">
+            <div class="year-pager">
+                <button class="nav-btn icon-btn" type="button" :disabled="yearPageStart + 12 > effectiveMaxYear" @click="changeYearPage(1)">‹</button>
+                <span>{{ yearPageStart }}–{{ yearPageStart + 11 }}</span>
+                <button class="nav-btn icon-btn" type="button" :disabled="yearPageStart <= effectiveMinYear" @click="changeYearPage(-1)">›</button>
+            </div>
+            <div class="calendar-selector-grid">
+                <button v-for="year in selectorYears" :key="year" class="selector-option" :class="{ active: year === selectedDay[0] }"
+                        type="button" :disabled="year < effectiveMinYear || year > effectiveMaxYear" @click="selectYear(year)">{{ year }}</button>
+            </div>
+        </div>
+
+        <slot v-if="selectorView === 'calendar'" name="day-names" :dayNames="dayNames">
             <div class="day-names">
                 <div v-for="(day, index) in dayNames" :key="day" class="day-name">
                     <slot name="day-name" :day="day" :index="index">
@@ -532,18 +545,22 @@ onMounted(() =>
             </div>
         </slot>
 
-        <slot
+        <slot v-if="selectorView === 'calendar'"
             name="calendar-grid"
             :calendarDays="calendarDays"
             :selectDay="selectDay"
             :getDayClasses="getDayClasses"
         >
             <div class="calendar-days">
-                <div
+                <button
                     v-for="(day, index) in calendarDays"
                     :key="index"
                     :class="getDayClasses(day)"
                     :title="showOccasions ? getDayTooltip(day) : day.title"
+                    :disabled="day.isDisabled"
+                    type="button"
+                    :aria-label="day.title"
+                    :aria-selected="day.isSelected"
                     @click="selectDay(day)"
                 >
                     <slot
@@ -555,7 +572,7 @@ onMounted(() =>
                             {{ day.display }}
                         </span>
                     </slot>
-                </div>
+                </button>
             </div>
         </slot>
 
