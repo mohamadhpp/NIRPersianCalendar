@@ -2,6 +2,7 @@
 
 import { ref, computed } from 'vue';
 import { PersianDatePicker, PersianCalendar, usePersianCalendar } from "vue-persian-calendar-datepicker";
+import type { PersianDateValue } from "vue-persian-calendar-datepicker";
 
 const
 {
@@ -138,7 +139,7 @@ const formatDate = (date: number[] | null): string =>
     return `${day} ${persianMonthName(month)} ${year}`;
 }
 
-const handleDateChange = (type: string, value: number[] | null) =>
+const handleDateChange = (type: string, value: PersianDateValue | null) =>
 {
     console.log(`${type} date changed:`, value);
 }
