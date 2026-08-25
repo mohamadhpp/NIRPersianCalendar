@@ -107,6 +107,8 @@ const normalizeValue = (value: Props['modelValue']): PersianDateValue | null => 
     const parsed = parsePersianValue(value)
     return parsed && isValidPersianValue(parsed, dayCountInMonth) ? parsed : null
 }
+const valuesAreEqual = (left: PersianDateValue | null, right: PersianDateValue | null): boolean =>
+    left === right || (!!left && !!right && left.length === right.length && left.every((part, index) => part === right[index]))
 const snapToStep = (value: number, step: number, maximum: number): number => {
     const values = getSteppedValues(maximum, step)
     return values.reduce((closest, option) => Math.abs(option - value) < Math.abs(closest - value) ? option : closest, values[0])
@@ -119,8 +121,11 @@ const syncDraft = (value: PersianDateValue | null) => {
     draftSecond.value = snapToStep(base[5] ?? props.defaultTime[2] ?? 0, 1, 59)
 }
 watch(() => props.modelValue, value => {
-    selectedValue.value = normalizeValue(value)
-    if (!isOpen.value) syncDraft(selectedValue.value)
+    const normalizedValue = normalizeValue(value)
+    if (valuesAreEqual(selectedValue.value, normalizedValue)) return
+
+    selectedValue.value = normalizedValue
+    if (!isOpen.value) syncDraft(normalizedValue)
 }, { immediate: true, deep: true })
 
 const displayValue = computed(() => selectedValue.value ? formatPersianValue(selectedValue.value, effectiveFormat.value, persianMonthName) : '')
@@ -250,7 +255,10 @@ const setDateFromGregorian = (date: number[] | string) => { const parts = Array.
 const getSelectedDate = (): PersianDateValue | null => selectedValue.value ? [...selectedValue.value] as PersianDateValue : null
 
 onMounted(() => {
-    if (!selectedValue.value) { selectedValue.value = normalizeValue(props.defaultDate); syncDraft(selectedValue.value) }
+    if (!selectedValue.value) {
+        const defaultValue = normalizeValue(props.defaultDate)
+        if (defaultValue) { selectedValue.value = defaultValue; syncDraft(defaultValue) }
+    }
     detectSystemTheme(); window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener('change', detectSystemTheme)
     document.addEventListener('click', handleClickOutside); window.addEventListener('resize', calculatePopupPosition); window.addEventListener('scroll', calculatePopupPosition, true)
 })

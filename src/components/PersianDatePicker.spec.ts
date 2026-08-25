@@ -70,4 +70,19 @@ describe('PersianDatePicker', () =>
         await input.trigger('change')
         expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([[1405, 6, 12]])
     })
+
+    it('synchronizes controlled values without emitting them back to the parent', async () =>
+    {
+        const wrapper = mount(PersianDatePicker, {
+            props: { modelValue: [1403, 2, 1], showOccasions: false }
+        })
+
+        await wrapper.setProps({ modelValue: [1403, 2, 1] })
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+        expect(wrapper.get('input').element.value).toBe('1403/02/01')
+
+        await wrapper.setProps({ modelValue: '1404/11/09' })
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+        expect(wrapper.get('input').element.value).toBe('1404/11/09')
+    })
 })
